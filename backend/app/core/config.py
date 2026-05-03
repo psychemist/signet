@@ -1,8 +1,13 @@
+from __future__ import annotations
+
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+Environment = Literal["development", "staging", "production"]
+LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 
 
 class Settings(BaseSettings):
@@ -14,38 +19,46 @@ class Settings(BaseSettings):
     )
 
     # Runtime
-    environment: Literal["development", "staging", "production"] = "development"
+    environment: Environment = "development"
     debug: bool = False
-    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    log_level: LogLevel = "INFO"
 
     # CORS
     frontend_origin: str = "http://localhost:3000"
 
-    # Database
+    # Database — async URL; alembic env.py uses the same value
     database_url: str = Field(
-        default="postgresql+asyncpg://signet:signet@localhost:5432/signet"
+        default="postgresql+asyncpg://signet:signet@localhost:5432/signet",
+        min_length=1,
     )
 
     # Cache
     redis_url: str = "redis://localhost:6379/0"
 
     # Clerk
-    clerk_secret_key: str = ""
-    clerk_authorized_parties: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    clerk_secret_key: SecretStr = SecretStr("")
+    clerk_authorized_parties: list[str] = Field(
+        default_factory=lambda: ["http://localhost:3000"]
+    )
 
-    # Data integrations
-    mono_secret_key: str = ""
+    # Mono.co
+    mono_secret_key: SecretStr = SecretStr("")
     mono_public_key: str = ""
-    mono_webhook_secret: str = ""
+    mono_webhook_secret: SecretStr = SecretStr("")
 
-    moralis_api_key: str = ""
+    # Moralis (on-chain)
+    moralis_api_key: SecretStr = SecretStr("")
 
-    # AI
-    openai_api_key: str = ""
+    # OpenAI
+    openai_api_key: SecretStr = SecretStr("")
 
-    # Payments
-    paystack_secret_key: str = ""
-    paystack_webhook_secret: str = ""
+    # Paystack
+    paystack_secret_key: SecretStr = SecretStr("")
+    paystack_webhook_secret: SecretStr = SecretStr("")
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment == "production"
 
 
 @lru_cache
@@ -53,4 +66,4 @@ def get_settings() -> Settings:
     return Settings()
 
 
-settings = get_settings()
+settings: Settings = get_settings()

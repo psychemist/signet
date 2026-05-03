@@ -1,22 +1,29 @@
+from __future__ import annotations
+
 import enum
 from datetime import datetime
+from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import DateTime, Enum, ForeignKey, String, func
-from sqlalchemy.dialects.postgresql import JSONB, UUID as PGUUID
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 
+if TYPE_CHECKING:
+    from app.models.user import User
 
-class ConnectionSource(str, enum.Enum):
+
+class ConnectionSource(enum.StrEnum):
     MONO = "mono"
     BINANCE = "binance"
     COINBASE = "coinbase"
     LUNO = "luno"
 
 
-class ConnectionStatus(str, enum.Enum):
+class ConnectionStatus(enum.StrEnum):
     PENDING = "pending"
     ACTIVE = "active"
     REVOKED = "revoked"
@@ -47,10 +54,10 @@ class DataConnection(Base):
 
     # Encrypted credentials/tokens — JSON for shape flexibility per source.
     # MUST be encrypted at rest in production (envelope encryption planned).
-    credentials_encrypted: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    credentials_encrypted: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
     # Provider-supplied metadata (account name, mask, currency, etc.)
-    metadata_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    metadata_json: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
     last_synced_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -67,4 +74,4 @@ class DataConnection(Base):
         nullable=False,
     )
 
-    user: Mapped["User"] = relationship("User", back_populates="connections")
+    user: Mapped[User] = relationship("User", back_populates="connections")

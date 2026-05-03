@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -5,7 +7,10 @@ from app.models import User
 
 
 async def get_or_create_user(
-    db: AsyncSession, *, clerk_user_id: str, email: str | None = None
+    db: AsyncSession,
+    *,
+    clerk_user_id: str,
+    email: str | None = None,
 ) -> User:
     """Find a user by Clerk ID, creating a row on first sight.
 

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from collections.abc import AsyncIterator
 
 from sqlalchemy.ext.asyncio import (
@@ -12,7 +14,7 @@ from app.core.config import settings
 
 
 class Base(DeclarativeBase):
-    pass
+    """Common SQLAlchemy declarative base for all ORM models."""
 
 
 engine: AsyncEngine = create_async_engine(
@@ -23,7 +25,7 @@ engine: AsyncEngine = create_async_engine(
     max_overflow=20,
 )
 
-SessionLocal = async_sessionmaker(
+SessionLocal: async_sessionmaker[AsyncSession] = async_sessionmaker(
     bind=engine,
     expire_on_commit=False,
     autoflush=False,
