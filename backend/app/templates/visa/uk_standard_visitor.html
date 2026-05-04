@@ -1,0 +1,105 @@
+{% extends "visa/_base.html" %}
+{% block content %}
+
+<h1>UK Standard Visitor Visa — Financial Evidence Pack</h1>
+<p class="meta">
+  Visa route: Standard Visitor (UK) ·
+  Issued for visit purpose: {{ travel_purpose }} ·
+  Intended dates: {{ trip_start }} to {{ trip_end }}
+</p>
+
+<h2>1. Trust Score Summary</h2>
+<div class="score-block">
+  <div class="score-num">{{ "%.0f"|format(score.score) }}</div>
+  <div>
+    <div class="tier tier-{{ score.tier }}">{{ score.tier }}</div>
+    <div class="meta">Model {{ score.model_version }} · computed {{ score.computed_at }}</div>
+  </div>
+</div>
+<table>
+  <thead><tr><th>Signal</th><th>Score</th><th></th></tr></thead>
+  <tbody>
+  {% for name, label in signal_labels %}
+    {% set sig = score.signals[name] %}
+    <tr>
+      <td>{{ label }}</td>
+      <td class="num">{{ "%.0f"|format(sig.score) }}</td>
+      <td><div class="signal-bar"><div style="width: {{ "%.0f"|format(sig.score) }}%"></div></div></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if score.red_flags %}
+<h3>Adjudicator-style flags raised by Signet's anti-gaming layer</h3>
+{% for f in score.red_flags %}
+  <div class="flag {{ f.severity }}">[{{ f.severity }}] {{ f.message }}</div>
+{% endfor %}
+<p class="meta">
+  These flags are disclosed proactively. The narrative below addresses each.
+</p>
+{% endif %}
+
+<h2>2. Financial Position — Plain English Narrative</h2>
+<div class="narrative">{{ narrative_text }}</div>
+
+<h2>3. Income Verification</h2>
+<p>
+  Six-month average monthly inflows:
+  <strong>${{ "{:,.2f}".format(inputs.avg_monthly_income_usd) }}</strong> (USD equivalent at the
+  {{ inputs.fx_date }} exchange rate of NGN {{ "{:,.2f}".format(1 / inputs.ngn_to_usd_rate) }} per USD).
+</p>
+<table>
+  <thead><tr><th>Month</th><th>Credits (USD)</th><th>Debits (USD)</th><th>Tx count</th></tr></thead>
+  <tbody>
+  {% for row in monthly_table %}
+    <tr>
+      <td>{{ row.month }}</td>
+      <td class="num">{{ "{:,.2f}".format(row.credit) }}</td>
+      <td class="num">{{ "{:,.2f}".format(row.debit) }}</td>
+      <td class="num">{{ row.count }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>4. Savings &amp; Liquidity</h2>
+<p>
+  Total verifiable liquid balance across linked sources at issuance:
+  <strong>${{ "{:,.2f}".format(inputs.savings_usd) }}</strong> (USD).
+  This includes the latest closing balance reported by Mono for connected
+  Nigerian bank accounts plus stablecoin holdings (USDT/USDC/DAI) on linked
+  on-chain wallets, valued 1:1 to USD.
+</p>
+<p class="meta">
+  Trip cost reference for UK Standard Visitor: applicants are expected to
+  demonstrate ability to maintain themselves and any dependants without
+  recourse to public funds (Immigration Rules, Appendix V: V 4.2). The UKVI
+  does not publish a fixed amount; ~£100/day for the duration of stay is a
+  practical benchmark used by visa officers.
+</p>
+
+<h2>5. Source Diversity &amp; Identity Strength</h2>
+<p>
+  This pack draws on <strong>{{ inputs.active_source_count }}</strong>
+  independent data source(s){% if inputs.bvn_verified %}, with the primary
+  Nigerian bank account verified against the applicant's BVN (Bank Verification
+  Number) via the CBN-NIBSS consent layer through Mono{% endif %}.
+</p>
+
+<h2>6. Methodology &amp; Audit Trail</h2>
+<p class="meta">
+  The Signet trust score is a transparent, rule-based composite of seven
+  signals — income stability, income level, savings buffer, transaction
+  pattern health, on-chain credibility, source diversity, and identity
+  strength. Each signal is computed from the applicant's actual transaction
+  records; no synthetic data is introduced.
+</p>
+<p class="meta">
+  An adjudicator can verify this pack at
+  <strong>verify.signettrust.com/{{ pack_id }}</strong>. Verification confirms
+  the issuance date, model version, and signal scores without disclosing the
+  underlying transactions.
+</p>
+
+{% endblock %}

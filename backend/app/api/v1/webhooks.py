@@ -21,6 +21,8 @@ from app.models import (
     ConnectionStatus,
     DataConnection,
 )
+from app.services import packs as packs_svc
+from app.services import paystack as paystack_svc
 
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 log = logging.getLogger(__name__)
@@ -113,4 +115,58 @@ async def mono_webhook(
         connection.last_error = None
 
     await db.commit()
+    return {"status": "ok"}
+
+
+@router.post("/paystack", status_code=status.HTTP_200_OK)
+async def paystack_webhook(
+    request: Request,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    x_paystack_signature: Annotated[
+        str | None, Header(alias="x-paystack-signature")
+    ] = None,
+) -> dict[str, str]:
+    """Paystack webhook receiver.
+
+    Verifies the HMAC-SHA512 signature against the raw body, then dispatches
+    on `event`. We always return 200 after signature verification — Paystack
+    retries on non-2xx, and we want to avoid retry storms on application
+    errors (those are logged for manual reconciliation).
+    """
+    raw = await request.body()
+    if not paystack_svc.verify_webhook_signature(
+        raw_body=raw, signature_header=x_paystack_signature
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Paystack signature",
+        )
+
+    try:
+        payload: dict[str, Any] = await request.json()
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid JSON body"
+        ) from exc
+
+    event = payload.get("event")
+    data = payload.get("data") or {}
+    if not isinstance(event, str) or not isinstance(data, dict):
+        return {"status": "ignored"}
+
+    if event != "charge.success":
+        log.info("paystack webhook event=%s ignored", event)
+        return {"status": "ignored"}
+
+    reference = data.get("reference")
+    if not isinstance(reference, str):
+        log.warning("paystack charge.success without reference: %r", data)
+        return {"status": "ignored"}
+
+    try:
+        await packs_svc.finalize_paid(
+            db, paystack_reference=reference, paystack_event_data=data
+        )
+    except packs_svc.PackError:
+        log.exception("paystack finalize failed reference=%s", reference)
     return {"status": "ok"}
