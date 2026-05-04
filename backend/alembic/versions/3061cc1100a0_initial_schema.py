@@ -1,8 +1,8 @@
-"""init users connections snapshots wallets
+"""initial schema
 
-Revision ID: a0da8e93fa00
+Revision ID: 3061cc1100a0
 Revises: 
-Create Date: 2026-05-02 18:36:25.071267+00:00
+Create Date: 2026-05-03 23:05:21.303119+00:00
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = 'a0da8e93fa00'
+revision: str = '3061cc1100a0'
 down_revision: Union[str, None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -35,8 +35,8 @@ def upgrade() -> None:
     op.create_table('data_connections',
     sa.Column('id', sa.UUID(), nullable=False),
     sa.Column('user_id', sa.UUID(), nullable=False),
-    sa.Column('source', sa.Enum('MONO', 'BINANCE', 'COINBASE', 'LUNO', name='connection_source'), nullable=False),
-    sa.Column('status', sa.Enum('PENDING', 'ACTIVE', 'REVOKED', 'ERROR', name='connection_status'), nullable=False),
+    sa.Column('source', sa.Enum('mono', 'wallet_onchain', 'binance', 'coinbase', 'luno', name='connection_source'), nullable=False),
+    sa.Column('status', sa.Enum('pending', 'active', 'revoked', 'error', name='connection_status'), nullable=False),
     sa.Column('external_account_id', sa.String(length=255), nullable=True),
     sa.Column('credentials_encrypted', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
     sa.Column('metadata_json', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
@@ -61,6 +61,22 @@ def upgrade() -> None:
     )
     op.create_index(op.f('ix_wallet_addresses_address'), 'wallet_addresses', ['address'], unique=False)
     op.create_index(op.f('ix_wallet_addresses_user_id'), 'wallet_addresses', ['user_id'], unique=False)
+    op.create_table('wallet_nonces',
+    sa.Column('id', sa.UUID(), nullable=False),
+    sa.Column('user_id', sa.UUID(), nullable=False),
+    sa.Column('address', sa.String(length=64), nullable=False),
+    sa.Column('chain_id', sa.Integer(), nullable=False),
+    sa.Column('nonce', sa.String(length=64), nullable=False),
+    sa.Column('message', sa.String(length=2048), nullable=False),
+    sa.Column('expires_at', sa.DateTime(timezone=True), nullable=False),
+    sa.Column('used_at', sa.DateTime(timezone=True), nullable=True),
+    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
+    sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index(op.f('ix_wallet_nonces_address'), 'wallet_nonces', ['address'], unique=False)
+    op.create_index(op.f('ix_wallet_nonces_nonce'), 'wallet_nonces', ['nonce'], unique=True)
+    op.create_index(op.f('ix_wallet_nonces_user_id'), 'wallet_nonces', ['user_id'], unique=False)
     op.create_table('financial_snapshots',
     sa.Column('id', sa.UUID(), nullable=False),
     sa.Column('user_id', sa.UUID(), nullable=False),
@@ -87,6 +103,10 @@ def downgrade() -> None:
     op.drop_index(op.f('ix_financial_snapshots_source'), table_name='financial_snapshots')
     op.drop_index(op.f('ix_financial_snapshots_connection_id'), table_name='financial_snapshots')
     op.drop_table('financial_snapshots')
+    op.drop_index(op.f('ix_wallet_nonces_user_id'), table_name='wallet_nonces')
+    op.drop_index(op.f('ix_wallet_nonces_nonce'), table_name='wallet_nonces')
+    op.drop_index(op.f('ix_wallet_nonces_address'), table_name='wallet_nonces')
+    op.drop_table('wallet_nonces')
     op.drop_index(op.f('ix_wallet_addresses_user_id'), table_name='wallet_addresses')
     op.drop_index(op.f('ix_wallet_addresses_address'), table_name='wallet_addresses')
     op.drop_table('wallet_addresses')

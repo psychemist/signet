@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
 class ConnectionSource(enum.StrEnum):
     MONO = "mono"
+    WALLET_ONCHAIN = "wallet_onchain"
     BINANCE = "binance"
     COINBASE = "coinbase"
     LUNO = "luno"
@@ -41,10 +42,19 @@ class DataConnection(Base):
         index=True,
     )
     source: Mapped[ConnectionSource] = mapped_column(
-        Enum(ConnectionSource, name="connection_source"), nullable=False
+        Enum(
+            ConnectionSource,
+            name="connection_source",
+            values_callable=lambda enum_cls: [m.value for m in enum_cls],
+        ),
+        nullable=False,
     )
     status: Mapped[ConnectionStatus] = mapped_column(
-        Enum(ConnectionStatus, name="connection_status"),
+        Enum(
+            ConnectionStatus,
+            name="connection_status",
+            values_callable=lambda enum_cls: [m.value for m in enum_cls],
+        ),
         default=ConnectionStatus.PENDING,
         nullable=False,
     )

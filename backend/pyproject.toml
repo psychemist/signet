@@ -55,6 +55,8 @@ module = [
     "xgboost.*",
     "sklearn.*",
     "clerk_backend_api.*",
+    "siwe",
+    "siwe.*",
 ]
 ignore_missing_imports = true
 

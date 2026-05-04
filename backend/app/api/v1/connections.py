@@ -10,13 +10,16 @@ from app.core.database import get_db
 from app.core.security import CurrentUser, CurrentUserDep
 from app.models import User
 from app.schemas.connection import (
+    BinanceConnectRequest,
     ConnectionList,
     ConnectionPublic,
     MonoExchangeRequest,
     SyncResult,
 )
+from app.services import binance as binance_svc
 from app.services import connections as connections_svc
 from app.services import mono as mono_svc
+from app.services import onchain as onchain_svc
 from app.services.users import get_or_create_user
 
 router = APIRouter(prefix="/connections", tags=["connections"])
@@ -52,6 +55,33 @@ async def exchange_mono_code(
     return ConnectionPublic.model_validate(connection)
 
 
+@router.post(
+    "/binance",
+    response_model=ConnectionPublic,
+    status_code=status.HTTP_201_CREATED,
+)
+async def connect_binance(
+    payload: BinanceConnectRequest,
+    current: CurrentUserDep,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> ConnectionPublic:
+    """Verify a read-only Binance API key + secret and persist the connection.
+
+    Credentials are encrypted at rest via Fernet before being stored.
+    """
+    user = await _resolve_user(db, current)
+    try:
+        connection = await connections_svc.create_binance_connection(
+            db, user_id=user.id, api_key=payload.api_key, secret=payload.secret
+        )
+    except binance_svc.BinanceError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Binance verification failed: {exc.message}",
+        ) from exc
+    return ConnectionPublic.model_validate(connection)
+
+
 @router.get("", response_model=ConnectionList)
 async def list_my_connections(
     current: CurrentUserDep,
@@ -76,11 +106,25 @@ async def sync_connection(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Connection not found")
 
     try:
-        snapshot = await connections_svc.sync_mono_connection(db, connection=connection)
+        snapshot = await connections_svc.sync_connection(db, connection=connection)
     except mono_svc.MonoError as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=f"Mono sync failed: {exc.message}",
+        ) from exc
+    except onchain_svc.OnChainError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"On-chain sync failed: {exc.message}",
+        ) from exc
+    except binance_svc.BinanceError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Binance sync failed: {exc.message}",
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
         ) from exc
 
     return SyncResult(

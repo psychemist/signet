@@ -41,6 +41,10 @@ class Settings(BaseSettings):
         default_factory=lambda: ["http://localhost:3000"]
     )
 
+    # Symmetric encryption key for at-rest user secrets (Fernet).
+    # See app/core/crypto.py for generation instructions.
+    backend_encryption_key: SecretStr = SecretStr("")
+
     # Mono.co
     mono_secret_key: SecretStr = SecretStr("")
     mono_public_key: str = ""

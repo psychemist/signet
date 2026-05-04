@@ -22,6 +22,8 @@ httpx==0.28.1
 # Crypto/wallet
 web3==7.16.0
 eth-account==0.13.7
+siwe==4.4.0
+cryptography==46.0.7
 
 # Doc generation
 weasyprint==68.1
