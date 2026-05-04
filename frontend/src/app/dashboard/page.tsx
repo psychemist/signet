@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { BinanceLinkForm } from "@/components/BinanceLinkForm";
 import { ConnectionsList } from "@/components/ConnectionsList";
 import { MonoLinkButton } from "@/components/MonoLinkButton";
+import { TrustScoreCard } from "@/components/TrustScoreCard";
 import { WalletLinkButton } from "@/components/WalletLinkButton";
 
 export default async function DashboardPage() {
@@ -58,6 +59,10 @@ export default async function DashboardPage() {
       <section className="mt-10">
         <h2 className="font-medium mb-4">Linked sources</h2>
         <ConnectionsList />
+      </section>
+
+      <section className="mt-10">
+        <TrustScoreCard />
       </section>
     </main>
   );
