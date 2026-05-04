@@ -1,6 +1,11 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 
+import { BinanceLinkForm } from "@/components/BinanceLinkForm";
+import { ConnectionsList } from "@/components/ConnectionsList";
+import { MonoLinkButton } from "@/components/MonoLinkButton";
+import { WalletLinkButton } from "@/components/WalletLinkButton";
+
 export default async function DashboardPage() {
   const { userId } = await auth();
   if (!userId) redirect("/");
@@ -12,31 +17,47 @@ export default async function DashboardPage() {
         Connect your data sources to begin building your trust profile.
       </p>
 
-      <section className="mt-8 grid gap-4 sm:grid-cols-2">
+      <section className="mt-10 grid gap-4 sm:grid-cols-2">
         <div className="border border-zinc-800 rounded-lg p-5">
           <h2 className="font-medium">Bank accounts</h2>
-          <p className="mt-1 text-sm text-zinc-400">
-            Link Nigerian bank accounts via Mono.
+          <p className="mt-1 text-sm text-zinc-500">
+            6 months of Nigerian bank history via Mono.
           </p>
+          <div className="mt-4">
+            <MonoLinkButton />
+          </div>
         </div>
+
         <div className="border border-zinc-800 rounded-lg p-5">
-          <h2 className="font-medium">Crypto wallet</h2>
-          <p className="mt-1 text-sm text-zinc-400">
-            Connect EVM wallets to import on-chain history.
+          <h2 className="font-medium">Crypto wallets</h2>
+          <p className="mt-1 text-sm text-zinc-500">
+            Sign a one-time message to prove ownership. We pull on-chain
+            history across Ethereum, Polygon, Arbitrum, Optimism, Base.
           </p>
+          <div className="mt-4">
+            <WalletLinkButton />
+          </div>
         </div>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="font-medium mb-4">Exchanges</h2>
         <div className="border border-zinc-800 rounded-lg p-5">
-          <h2 className="font-medium">Exchanges</h2>
-          <p className="mt-1 text-sm text-zinc-400">
-            Connect Binance, Coinbase, or Luno via API key or OAuth.
+          <h3 className="font-medium">Binance</h3>
+          <p className="mt-1 text-sm text-zinc-500">
+            Pulls Pay, Convert, deposit, and withdrawal history. Use a
+            read-only API key — never paste a key with trading or withdrawal
+            permissions.
           </p>
+          <div className="mt-4">
+            <BinanceLinkForm />
+          </div>
         </div>
-        <div className="border border-zinc-800 rounded-lg p-5">
-          <h2 className="font-medium">Trust score</h2>
-          <p className="mt-1 text-sm text-zinc-400">
-            Generated after sources are linked and analyzed.
-          </p>
-        </div>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="font-medium mb-4">Linked sources</h2>
+        <ConnectionsList />
       </section>
     </main>
   );
