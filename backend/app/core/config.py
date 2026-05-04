@@ -56,6 +56,12 @@ class Settings(BaseSettings):
     # OpenAI
     openai_api_key: SecretStr = SecretStr("")
 
+    # Anthropic — for Claude Sonnet 4.6 narrative generation
+    anthropic_api_key: SecretStr = SecretStr("")
+
+    # openexchangerates.org — daily FX snapshots
+    openexchangerates_app_id: SecretStr = SecretStr("")
+
     # Paystack
     paystack_secret_key: SecretStr = SecretStr("")
     paystack_webhook_secret: SecretStr = SecretStr("")
