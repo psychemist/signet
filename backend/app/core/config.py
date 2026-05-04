@@ -66,6 +66,16 @@ class Settings(BaseSettings):
     paystack_secret_key: SecretStr = SecretStr("")
     paystack_webhook_secret: SecretStr = SecretStr("")
 
+    # Signet credential issuer — Ed25519 PKCS8 PEM. Generate with:
+    #   python -c "from cryptography.hazmat.primitives.asymmetric.ed25519 import \
+    #     Ed25519PrivateKey; from cryptography.hazmat.primitives import serialization; \
+    #     k=Ed25519PrivateKey.generate(); \
+    #     print(k.private_bytes(serialization.Encoding.PEM, \
+    #       serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode())"
+    signet_issuer_private_key: SecretStr = SecretStr("")
+    # Days a SignetTrustScore VC remains valid after issuance.
+    credential_validity_days: int = 90
+
     @property
     def is_production(self) -> bool:
         return self.environment == "production"

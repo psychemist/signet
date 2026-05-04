@@ -13,7 +13,9 @@ from app.core.database import Base
 if TYPE_CHECKING:
     from app.models.connection import DataConnection
     from app.models.financial_snapshot import FinancialSnapshot
+    from app.models.issued_credential import IssuedCredential
     from app.models.trust_score import TrustScore
+    from app.models.visa_pack import VisaPack
     from app.models.wallet import WalletAddress
 
 
@@ -50,4 +52,10 @@ class User(Base):
     )
     trust_scores: Mapped[list[TrustScore]] = relationship(
         "TrustScore", back_populates="user", cascade="all, delete-orphan"
+    )
+    visa_packs: Mapped[list[VisaPack]] = relationship(
+        "VisaPack", back_populates="user", cascade="all, delete-orphan"
+    )
+    issued_credentials: Mapped[list[IssuedCredential]] = relationship(
+        "IssuedCredential", back_populates="user", cascade="all, delete-orphan"
     )

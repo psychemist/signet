@@ -25,11 +25,16 @@ eth-account==0.13.7
 siwe==4.4.0
 cryptography==46.0.7
 
+# Verifiable credentials — JWT-VC EdDSA (W3C VC Data Model 2.0), did:key
+pyjwt[crypto]==2.12.1
+base58==2.1.1
+
 # Doc generation
 weasyprint==68.1
 jinja2==3.1.6
 
-# AI
+# AI — Claude Sonnet 4.6 for narrative generation
+anthropic==0.97.0
 openai==2.33.0
 
 # ML / scoring
