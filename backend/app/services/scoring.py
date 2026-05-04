@@ -8,7 +8,7 @@ than marginal accuracy at this stage.
 Inputs: the user's `FinancialSnapshot` rows (from Mono, wallet, Binance) plus
 the `DataConnection` metadata (BVN flag, account permissions, etc.).
 
-Output: a 0–100 score, per-signal breakdown, list of red flags, and an
+Output: a 0-100 score, per-signal breakdown, list of red flags, and an
 `inputs_summary` recording the derived figures (monthly USD income, savings
 balance, FX rate used) that feed the score. Every claim a downstream
 narrative generator makes must trace back to one of these inputs or a
@@ -52,7 +52,7 @@ WEIGHTS: Final[dict[str, float]] = {
 # discounted for visitor visas; meant as a "credible remote-worker" floor.
 INCOME_THRESHOLD_USD: Final[float] = 2_500.0
 # Savings benchmark (USD): typical 30-day Schengen trip budget for a
-# Nigerian applicant (~€100/day × 30) plus a buffer.
+# Nigerian applicant (~EUR 100/day x 30) plus a buffer.
 SAVINGS_THRESHOLD_USD: Final[float] = 5_000.0
 
 # Stablecoins held on-chain count as USD savings 1:1; volatile assets are
@@ -372,6 +372,7 @@ def detect_red_flags(
     usd_per_ngn: float,
     *,
     today: date,
+    wallet_snapshot: FinancialSnapshot | None = None,
 ) -> list[RedFlag]:
     flags: list[RedFlag] = []
 
@@ -397,7 +398,7 @@ def detect_red_flags(
                         code="spike_deposit",
                         message=(
                             f"Deposit on {date_str} (~${usd:,.2f}) is over "
-                            f"{SPIKE_DEPOSIT_RATIO}× the average monthly inflow "
+                            f"{SPIKE_DEPOSIT_RATIO}x the average monthly inflow "
                             f"(~${avg_monthly_credit:,.2f}) and lands inside the "
                             f"{SPIKE_LOOKBACK_DAYS}-day pre-application window."
                         ),
@@ -419,7 +420,70 @@ def detect_red_flags(
             )
         )
 
+    if _detect_dormant_then_active(monthly, today=today):
+        flags.append(
+            RedFlag(
+                code="dormant_then_active",
+                message=(
+                    "Account was effectively dormant for the historical period "
+                    "and only activated within the last 60 days. Adjudicators "
+                    "treat this as a signal of pre-application engineering."
+                ),
+                severity="high",
+            )
+        )
+
+    if wallet_snapshot is not None and _detect_circular_onchain_flow(wallet_snapshot):
+        flags.append(
+            RedFlag(
+                code="circular_onchain_flow",
+                message=(
+                    "On-chain activity contains tokens cycling repeatedly "
+                    "between a small set of addresses, a common wash-trading "
+                    "pattern."
+                ),
+                severity="high",
+            )
+        )
+
     return flags
+
+
+def _detect_dormant_then_active(
+    monthly: dict[str, dict[str, float]], *, today: date
+) -> bool:
+    """True if all but the last 1-2 months had ≤2 transactions and recent ≥10."""
+    if len(monthly) < 3:
+        return False
+    sorted_keys = sorted(monthly.keys())
+    recent_cutoff = (today.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+    historical = [monthly[k]["count"] for k in sorted_keys if k < recent_cutoff]
+    recent = [monthly[k]["count"] for k in sorted_keys if k >= recent_cutoff]
+    if not historical or not recent:
+        return False
+    historical_avg = statistics.fmean(historical)
+    recent_max = max(recent)
+    return historical_avg <= 2.0 and recent_max >= 10.0
+
+
+def _detect_circular_onchain_flow(snapshot: FinancialSnapshot) -> bool:
+    """Heuristic: a small address cluster that repeatedly transfers among itself.
+
+    Counts directed edges (from→to) per pair; flags if the same pair appears
+    in both directions ≥3 times each (round-tripping) within the wallet's
+    history.
+    """
+    pair_counts: dict[tuple[str, str], int] = defaultdict(int)
+    for txn in snapshot.normalized_transactions:
+        src = txn.get("from")
+        dst = txn.get("to")
+        if isinstance(src, str) and isinstance(dst, str) and src and dst:
+            pair_counts[(src.lower(), dst.lower())] += 1
+    for (a, b), forward in pair_counts.items():
+        reverse = pair_counts.get((b, a), 0)
+        if forward >= 3 and reverse >= 3:
+            return True
+    return False
 
 
 # ---------------------------------------------------------------------------
@@ -479,8 +543,6 @@ def _latest_balance_usd(
             latest_balance_minor: int | None = None
             latest_date = ""
             for txn in snap.normalized_transactions:
-                if not isinstance(txn, dict):
-                    continue
                 bal = txn.get("balance_minor")
                 d = txn.get("date")
                 if isinstance(bal, int) and isinstance(d, str) and d > latest_date:
@@ -542,7 +604,9 @@ async def compute_score(
     composite = sum(WEIGHTS[name] * result.score for name, result in signals.items())
     composite = max(0.0, min(100.0, composite))
 
-    red_flags = detect_red_flags(all_txns, monthly, rate, today=today)
+    red_flags = detect_red_flags(
+        all_txns, monthly, rate, today=today, wallet_snapshot=wallet_snap
+    )
 
     inputs_summary = {
         "ngn_to_usd_rate": rate,
