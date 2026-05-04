@@ -64,6 +64,38 @@ export default async function DashboardPage() {
       <section className="mt-10">
         <TrustScoreCard />
       </section>
+
+      <section className="mt-10 border border-zinc-800 rounded-lg p-5 flex items-center justify-between">
+        <div>
+          <h2 className="font-medium">Generate a visa pack</h2>
+          <p className="mt-1 text-sm text-zinc-500">
+            Embassy-formatted PDF with a Claude-written narrative grounded in
+            your real transactions.
+          </p>
+        </div>
+        <a
+          href="/pack"
+          className="text-sm px-4 py-2 rounded-md bg-zinc-100 text-zinc-900 font-medium hover:bg-white"
+        >
+          Open packs →
+        </a>
+      </section>
+
+      <section className="mt-6 border border-zinc-800 rounded-lg p-5 flex items-center justify-between">
+        <div>
+          <h2 className="font-medium">Issue a verifiable credential</h2>
+          <p className="mt-1 text-sm text-zinc-500">
+            Portable W3C VC of your trust score, signed with EdDSA. Share the
+            JWT — verifiers check it offline, no Signet round-trip needed.
+          </p>
+        </div>
+        <a
+          href="/credentials"
+          className="text-sm px-4 py-2 rounded-md bg-zinc-100 text-zinc-900 font-medium hover:bg-white"
+        >
+          Open credentials →
+        </a>
+      </section>
     </main>
   );
 }
